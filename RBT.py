@@ -76,8 +76,33 @@ class RBT(BBST):
     def delete(self, key):
         node = super().find(key)
 
-        if node == self.root:
-            node = None
+        if node.left_child is not None and node.right_child is not None:
+
+            moving_node = node.left_child
+
+            while moving_node.right_child is not None:
+                moving_node = moving_node.right_child
+
+            moving_node.parent.right_child = moving_node.left_child
+
+            moving_node.parent = node.parent
+            moving_node.left_child = node.left_child
+            moving_node.right_child = node.right_child
+
+            if node.parent is not None:
+                if node.parent.left_child == node:
+                    node.parent.left_child = moving_node
+                if node.parent.right_child == node:
+                    node.parent.right_child = moving_node
+
+            moving_node.left_child.parent = moving_node
+            moving_node.right_child.parent = moving_node
+
+            moving_node.color = node.color
+
+            self.root = moving_node
+
+            return moving_node  # Случай с корнем обработать!
 
         elif node.left_child is None and node.right_child is None:
 
@@ -103,26 +128,6 @@ class RBT(BBST):
                 node.parent.right_child = node.right_child
 
             node.right_child.color = node.color
-
-        elif node.left_child is not None and node.right_child is not None:
-
-            moving_node = node.left_child
-
-            while moving_node.right_child is not None:
-                moving_node = moving_node.right_child
-
-            moving_node.parent.right_child = moving_node.left_child
-
-            moving_node.parent = node.parent
-            moving_node.left_child = node.left_child
-            moving_node.right_child = node.right_child
-
-            if node.parent.left_child == node:
-                node.parent.left_child = moving_node
-            if node.parent.right_child == node:
-                node.parent.right_child = moving_node
-
-            moving_node.color = node.color
 
 
     def __get_brother(self, node):

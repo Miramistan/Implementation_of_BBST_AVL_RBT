@@ -1,5 +1,5 @@
 from BBST import BBST
-
+import queue
 
 class AVL(BBST):
     def __small_left_turn(self, node):  # Во всех поворотах обработку None допилить
@@ -159,3 +159,19 @@ class AVL(BBST):
 
             prev = node
             node = node.parent
+
+    def breadth_traversal(self):
+        queue_nodes = queue.Queue()
+        queue_nodes.put(self.root)
+
+        while not queue_nodes.empty():
+
+            node = queue_nodes.get()
+
+            if node is None:
+                continue
+
+            queue_nodes.put(node.left_child)
+            queue_nodes.put(node.right_child)
+
+            print(node.key, node.balance)

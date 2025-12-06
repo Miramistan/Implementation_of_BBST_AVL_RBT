@@ -45,6 +45,8 @@ def test_avl_balance():
     # Случай LL
     seq = [30, 20, 10]
     for k in seq: avl.insert(k)
+    print("Проверка!")
+    avl.breadth_traversal()
     assert abs_height_diff(avl.root) <= 1, "AVL: Нарушена балансировка LL"
 
     # Случай RR

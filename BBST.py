@@ -11,6 +11,10 @@ class BBST:
         node = self.root
         prev = node
 
+        if node is not None and node.key is None:
+            node.key = key
+            return node
+
         while node is not None:
             prev = node
 
@@ -21,10 +25,10 @@ class BBST:
 
         if prev.key > key:
             prev.left_child = Node(key, parent=prev)
+            return prev.left_child
         else:
             prev.right_child = Node(key, parent=prev)
-
-        return prev
+            return prev.right_child
 
     def find(self, key):
         node = self.root
@@ -41,9 +45,32 @@ class BBST:
     def delete(self, key):  # Удаление корня дописать
         node = self.find(key)
 
-        if node == self.root:
-            node = None
-            return node
+
+        if node.left_child is not None and node.right_child is not None:
+
+            moving_node = node.left_child
+
+            while moving_node.right_child is not None:
+                moving_node = moving_node.right_child
+
+            moving_node.parent.right_child = moving_node.left_child
+
+            moving_node.parent = node.parent
+            moving_node.left_child = node.left_child
+            moving_node.right_child = node.right_child
+
+            if node.parent is not None:
+                if node.parent.left_child == node:
+                    node.parent.left_child = moving_node
+                if node.parent.right_child == node:
+                    node.parent.right_child = moving_node
+
+            moving_node.left_child.parent = moving_node
+            moving_node.right_child.parent = moving_node
+
+            self.root = moving_node
+
+            return moving_node  # Случай с корнем обработать!
 
         elif node.left_child is None and node.right_child is None:
 
@@ -72,28 +99,7 @@ class BBST:
 
             return node.parent
 
-        elif node.left_child is not None and node.right_child is not None:
-
-            moving_node = node.left_child
-
-            while moving_node.right_child is not None:
-                moving_node = moving_node.right_child
-
-            moving_node.parent.right_child = moving_node.left_child
-
-            moving_node.parent = node.parent
-            moving_node.left_child = node.left_child
-            moving_node.right_child = node.right_child
-
-            if node.parent.left_child == node:
-                node.parent.left_child = moving_node
-            if node.parent.right_child == node:
-                node.parent.right_child = moving_node
-
-            moving_node.left_child.parent = moving_node
-            moving_node.right_child.parent = moving_node
-
-            return moving_node  # Случай с корнем обработать!
+        return None
 
     def max(self):
         node = self.root
