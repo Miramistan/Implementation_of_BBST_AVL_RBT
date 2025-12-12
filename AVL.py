@@ -1,177 +1,153 @@
+from typing import Optional, Any
+
 from BBST import BBST
-import queue
+from Node import Node
 
-class AVL(BBST):
-    def __small_left_turn(self, node):  # Во всех поворотах обработку None допилить
-        right_child_node = node.right_child
 
-        if node.parent.left_child == node:
-            node.parent.left_child = right_child_node
-        if node.parent.right_child == node:
-            node.parent.right_child = right_child_node
+class AVLTree(BBST):
 
-        node.right_child = right_child_node.left_child
-        right_child_node.left_child = node
+    def search(self, key: Any) -> Optional[Node]:
+        return self._search_recursive(self.root, key)
 
-        node.right_child.parent = node
-        right_child_node.left_child.parent = right_child_node
+    def _search_recursive(self, node: Optional[Node], key: Any) -> Optional[Node]:
+        if node is None:
+            return None
 
-    def __small_right_turn(self, node):  # Во всех поворотах обработку None допилить
-        left_child_node = node.left_child
+        if key == node.key:
+            return node
+        elif key < node.key:
+            return self._search_recursive(node.left, key)
+        else:
+            return self._search_recursive(node.right, key)
 
-        if node.parent.left_child == node:
-            node.parent.left_child = left_child_node
-        if node.parent.right_child == node:
-            node.parent.right_child = left_child_node
+    def insert(self, key: Any) -> None:
+        self.root = self._insert_recursive(self.root, key)
 
-        node.left_child = left_child_node.right_child
-        left_child_node.right_child = node
+    def _insert_recursive(self, node: Optional[Node], key: Any) -> Node:
 
-        node.left_child.parent = node
-        left_child_node.right_child.parent = left_child_node
+        if node is None:
+            return Node(key)
 
-    def __big_left_turn(self, node):  # Во всех поворотах обработку None допилить
-        self.__small_right_turn(node.right_child)
-        self.__small_left_turn(node)
+        if key < node.key:
+            node.left = self._insert_recursive(node.left, key)
+        elif key > node.key:
+            node.right = self._insert_recursive(node.right, key)
+        else:
+            return node
 
-    def __big_right_turn(self, node):  # Во всех поворотах обработку None допилить
-        self.__small_left_turn(node.left_child)
-        self.__small_right_turn(node)
+        node.height = 1 + max(self.get_height(node.left),
+                               self.get_height(node.right))
 
-    def __balancing_tree(self, node):
+        balance = self._get_balance(node)
 
-        # Начало левых вращений
-        if node.balance == -2:
+        # Left Left Case
+        if balance > 1 and key < node.left.key:
+            return self._rotate_right(node)
 
-            # Какой-то комментарий
-            if node.right_child.balance == -1:
-                self.__small_left_turn(node)
+        # Right Right Case
+        if balance < -1 and key > node.right.key:
+            return self._rotate_left(node)
 
-                node.balance = 0
-                node.right_child.balance = 0
+        # Left Right Case
+        if balance > 1 and key > node.left.key:
+            node.left = self._rotate_left(node.left)
+            return self._rotate_right(node)
 
-            # Какой-то комментарий
-            if node.right_child.balance == 0:
-                self.__small_left_turn(node)
+        # Right Left Case
+        if balance < -1 and key < node.right.key:
+            node.right = self._rotate_right(node.right)
+            return self._rotate_left(node)
 
-                node.balance = -1
-                node.right_child.balance = 1
+        return node
 
-            # Какой-то комментарий
-            if node.right_child.balance == 1 and node.right_child.left_child.balance == 1:
-                self.__big_left_turn(node)
+    def delete(self, key: Any) -> None:
+        self.root = self._delete_recursive(self.root, key)
 
-                node.balance = 0
-                node.right_child.balance = -1
-                node.right_child.left_child.balance = 0
+    def _delete_recursive(self, node: Optional[Node], key: Any) -> Optional[Node]:
 
-            # Какой-то комментарий
-            if node.right_child.balance == 1 and node.right_child.left_child.balance == -1:
-                self.__big_left_turn(node)
+        if node is None:
+            return None
 
-                node.balance = 1
-                node.right_child.balance = 0
-                node.right_child.left_child.balance = 0
+        if key < node.key:
+            node.left = self._delete_recursive(node.left, key)
+        elif key > node.key:
+            node.right = self._delete_recursive(node.right, key)
+        else:
+            if node.left is None and node.right is None:
+                return None
 
-            # Какой-то комментарий
-            if node.right_child.balance == 1 and node.right_child.left_child.balance == 0:
-                self.__big_left_turn(node)
+            if node.left is None:
+                return node.right
+            if node.right is None:
+                return node.left
 
-                node.balance = 0
-                node.right_child.balance = 0
-                node.right_child.left_child.balance = 0
+            min_larger_node = self._find_min(node.right)
+            node.key = min_larger_node.key
+            node.right = self._delete_recursive(node.right, min_larger_node.key)
 
-        # Начало правых вращений
-        if node.balance == 2:
+        if node is None:
+            return None
 
-            # Какой-то комментарий
-            if node.left_child.balance == -1:
-                self.__small_right_turn(node)
+        node.height = 1 + max(self.get_height(node.left),
+                               self.get_height(node.right))
 
-                node.balance = 0
-                node.left_child.balance = 0
+        balance = self._get_balance(node)
 
-            # Какой-то комментарий
-            if node.left_child.balance == 0:
-                self.__small_right_turn(node)
+        # Left Left Case
+        if balance > 1 and self._get_balance(node.left) >= 0:
+            return self._rotate_right(node)
 
-                node.balance = -1
-                node.left_child.balance = 1
+        # Left Right Case
+        if balance > 1 and self._get_balance(node.left) < 0:
+            node.left = self._rotate_left(node.left)
+            return self._rotate_right(node)
 
-            # Какой-то комментарий
-            if node.left_child.balance == 1 and node.left_child.right_child.balance == 1:
-                self.__big_right_turn(node)
+        # Right Right Case
+        if balance < -1 and self._get_balance(node.right) <= 0:
+            return self._rotate_left(node)
 
-                node.balance = 0
-                node.left_child.balance = -1
-                node.left_child.left_child.balance = 0
+        # Right Left Case
+        if balance < -1 and self._get_balance(node.right) > 0:
+            node.right = self._rotate_right(node.right)
+            return self._rotate_left(node)
 
-            # Какой-то комментарий
-            if node.left_child.balance == 1 and node.left_child.right_child.balance == -1:
-                self.__big_right_turn(node)
+        return node
 
-                node.balance = 1
-                node.left_child.balance = 0
-                node.left_child.left_child.balance = 0
+    def _find_min(self, node: Node) -> Node:
+        current = node
+        while current.left:
+            current = current.left
+        return current
 
-            # Какой-то комментарий
-            if node.left_child.balance == 1 and node.left_child.right_child.balance == 0:
-                self.__big_right_turn(node)
+    def _get_balance(self, node: Optional[Node]) -> int:
+        if node is None:
+            return 0
+        return self.get_height(node.left) - self.get_height(node.right)
 
-                node.balance = 0
-                node.left_child.balance = 0
-                node.left_child.left_child.balance = 0
+    def _rotate_left(self, node: Node) -> Node:
+        upper_node = node.right
+        lower_node = upper_node.left
 
-    def insert(self, key):
+        upper_node.left = node
+        node.right = lower_node
 
-        prev = super().insert(key)
+        node.height = 1 + max(self.get_height(node.left),
+                              self.get_height(node.right))
+        upper_node.height = 1 + max(self.get_height(upper_node.left),
+                                    self.get_height(upper_node.right))
 
-        node = prev
-        prev = None
+        return upper_node
 
-        while node.parent is not None:
+    def _rotate_right(self, node: Node) -> Node:
+        upper_node = node.left
+        lower_node = upper_node.right
 
-            if node.left_child == prev:
-                node.balance += 1
-            if node.right_child == prev:
-                node.balance -= 1
+        upper_node.right = node
+        node.left = lower_node
 
-            if abs(node.balance) == 2:
-                self.__balancing_tree(node)
+        node.height = 1 + max(self.get_height(node.left),
+                              self.get_height(node.right))
+        upper_node.height = 1 + max(self.get_height(upper_node.left),
+                                    self.get_height(upper_node.right))
 
-            prev = node
-            node = node.parent
-
-    def delete(self, key):
-
-        node = super().delete(key)
-        prev = None
-
-        while node.parent is not None:
-
-            if node.left_child == prev:
-                node.balance += 1
-            if node.right_child == prev:
-                node.balance -= 1
-
-            if abs(node.balance) == 2:
-                self.__balancing_tree(node)
-
-            prev = node
-            node = node.parent
-
-    def breadth_traversal(self):
-        queue_nodes = queue.Queue()
-        queue_nodes.put(self.root)
-
-        while not queue_nodes.empty():
-
-            node = queue_nodes.get()
-
-            if node is None:
-                continue
-
-            queue_nodes.put(node.left_child)
-            queue_nodes.put(node.right_child)
-
-            print(node.key, node.balance)
+        return upper_node

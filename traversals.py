@@ -1,4 +1,6 @@
-from balanced_trees import BBST, AVLTree, RBTree
+from BBST import BBST
+from AVL import AVLTree
+from RBT import RBTree
 from random import randint
 
 def traversals_test(tree_class, numbers, name="дерева"):

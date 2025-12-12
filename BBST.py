@@ -1,125 +1,107 @@
-from Node import Node
-import queue
+from typing import Optional, Any
+from queue import Queue
+
+from Node import Node, Color
 
 
 class BBST:
 
-    def __init__(self, key=None):
-        self.root = Node(key)
+    def __init__(self):
+        self.root = None
 
-    def insert(self, key):
-        node = self.root
-        prev = node
+    def insert(self, key: Any) -> None:
+        self.root = self._insert_recursive(self.root, key)
 
-        if node is not None and node.key is None:
-            node.key = key
+    def _insert_recursive(self, node: Optional[Node], key: Any) -> Node:
+        if node is None:
+            return Node(key)
+
+        if key < node.key:
+            node.left = self._insert_recursive(node.left, key)
+        elif key > node.key:
+            node.right = self._insert_recursive(node.right, key)
+        else:
             return node
 
-        while node is not None:
-            prev = node
+        node.height = 1 + max(self.get_height(node.left),
+                              self.get_height(node.right))
 
-            if node.key > key:
-                node = node.left_child
-            elif node.key < key:
-                node = node.right_child
+        return node
 
-        if prev.key > key:
-            prev.left_child = Node(key, parent=prev)
-            return prev.left_child
+    def delete(self, key: Any) -> None:
+        self.root = self._delete_recursive(self.root, key)
+
+    def _delete_recursive(self, node: Optional[Node], key: Any) -> Optional[Node]:
+
+        if node is None:
+            return None
+
+        if key < node.key:
+            node.left = self._delete_recursive(node.left, key)
+        elif key > node.key:
+            node.right = self._delete_recursive(node.right, key)
         else:
-            prev.right_child = Node(key, parent=prev)
-            return prev.right_child
+            if node.left is None and node.right is None:
+                return None
 
-    def find(self, key):
-        node = self.root
-
-        while node is not None:
-            if node.key > key:
-                node = node.left_child
-            elif node.key < key:
-                node = node.right_child
-            elif node.key == key:
-                return node
-        return None
-
-    def delete(self, key):  # Удаление корня дописать
-        node = self.find(key)
+            if node.left is None:
+                return node.right
+            if node.right is None:
+                return node.left
 
 
-        if node.left_child is not None and node.right_child is not None:
+            min_larger_node = self._find_min(node.right)
+            node.key = min_larger_node.key
+            node.right = self._delete_recursive(node.right, min_larger_node.key)
 
-            moving_node = node.left_child
+        if node is None:
+            return None
 
-            while moving_node.right_child is not None:
-                moving_node = moving_node.right_child
+        node.height = 1 + max(self.get_height(node.left),
+                              self.get_height(node.right))
 
-            moving_node.parent.right_child = moving_node.left_child
+        return node
 
-            moving_node.parent = node.parent
-            moving_node.left_child = node.left_child
-            moving_node.right_child = node.right_child
+    def search(self, key: Any) -> Optional[Node]:
+        return self._search_recursive(self.root, key)
 
-            if node.parent is not None:
-                if node.parent.left_child == node:
-                    node.parent.left_child = moving_node
-                if node.parent.right_child == node:
-                    node.parent.right_child = moving_node
+    def _search_recursive(self, node: Optional[Node], key: Any) -> Optional[Node]:
+        if node is None:
+            return None
 
-            moving_node.left_child.parent = moving_node
-            moving_node.right_child.parent = moving_node
+        if key == node.key:
+            return node
+        elif key < node.key:
+            return self._search_recursive(node.left, key)
+        else:
+            return self._search_recursive(node.right, key)
 
-            self.root = moving_node
-
-            return moving_node  # Случай с корнем обработать!
-
-        elif node.left_child is None and node.right_child is None:
-
-            if node.parent.left_child == node:
-                node.parent.left_child = None
-            elif node.parent.right_child == node:
-                node.parent.right_child = None
-
-            return node.parent
-
-        elif node.left_child is not None and node.right_child is None:
-
-            if node.parent.left_child == node:
-                node.parent.left_child = node.left_child
-            elif node.parent.right_child == node:
-                node.parent.right_child = node.left_child
-
-            return node.parent
-
-        elif node.left_child is None and node.right_child is not None:
-
-            if node.parent.left_child == node:
-                node.parent.left_child = node.right_child
-            elif node.parent.right_child == node:
-                node.parent.right_child = node.right_child
-
-            return node.parent
-
-        return None
+    def _find_min(self, node: Node) -> Node:
+        current = node
+        while current.left:
+            current = current.left
+        return current
 
     def max(self):
         node = self.root
 
-        while node.right_child is not None:
-            node = node.right_child
+        while node.right is not None:
+            node = node.right
 
         return node
 
     def min(self):
         node = self.root
 
-        while node.left_child is not None:
-            node = node.left_child
+        while node.left is not None:
+            node = node.left
 
         return node
 
     def breadth_traversal(self):
-        queue_nodes = queue.Queue()
+        queue_nodes = Queue()
         queue_nodes.put(self.root)
+        result = []
 
         while not queue_nodes.empty():
 
@@ -128,24 +110,123 @@ class BBST:
             if node is None:
                 continue
 
-            queue_nodes.put(node.left_child)
-            queue_nodes.put(node.right_child)
+            queue_nodes.put(node.left)
+            queue_nodes.put(node.right)
 
-            print(node.key)
+            if node.key is not None:
+                result.append(node.key)
+
+        return result
 
     def depth_traversal(self):
         queue_nodes = [self.root]
+        result = []
         i = 0
 
         while i < len(queue_nodes):
 
-            if queue_nodes[i].left_child is not None:
-                queue_nodes.append(queue_nodes[i].left_child)
+            if queue_nodes[i].left is not None:
+                queue_nodes.append(queue_nodes[i].left)
 
-            if queue_nodes[i].right_child is not None:
-                queue_nodes.append(queue_nodes[i].right_child)
+            if queue_nodes[i].right is not None:
+                queue_nodes.append(queue_nodes[i].right)
 
             i += 1
 
-        for i in range(len(queue_nodes) - 1, -1, -1):
-            print(queue_nodes[i].key)
+        for i in range(len(queue_nodes)):
+            if queue_nodes[i].key is not None:
+                result.append(queue_nodes[i].key)
+
+        return result
+
+    def straight_traversal(self, node):
+
+        result = []
+
+        if node is None:
+            return []
+        else:
+            lefts = self.straight_traversal(node.left)
+            rights = self.straight_traversal(node.right)
+
+        if node.key is not None:
+            result.append(node.key)
+        result.extend(lefts)
+        result.extend(rights)
+
+        return result
+
+    def centre_traversal(self, node):
+
+        result = []
+
+        if node is None:
+            return []
+        else:
+            lefts = self.centre_traversal(node.left)
+            rights = self.centre_traversal(node.right)
+
+        result.extend(lefts)
+        if node.key is not None:
+            result.append(node.key)
+        result.extend(rights)
+
+        return result
+
+    def reversed_traversal(self, node):
+
+        result = []
+
+        if node is None:
+            return []
+        else:
+            lefts = self.reversed_traversal(node.left)
+            rights = self.reversed_traversal(node.right)
+
+        result.extend(lefts)
+        result.extend(rights)
+        if node.key is not None:
+            result.append(node.key)
+
+        return result
+
+    def get_height(self, node: Optional[Node]) -> int:
+        if node is None:
+            return 0
+        return node.height
+
+    def print_tree(self, node: Optional[Node] = None, indent: str = "", is_last: bool = True) -> None:
+        """Красиво вывести структуру дерева"""
+        if node is None:
+            node = self.root
+
+        if node is None:
+            print("Дерево пусто")
+            return
+
+        print(indent, end="")
+        if is_last:
+            print("└── ", end="")
+            indent += "    "
+        else:
+            print("├── ", end="")
+            indent += "│   "
+
+        print(f"{node.key}", end="")
+
+        if hasattr(node, 'color') and node.color:
+            try:
+                color_str = node.color.value if isinstance(node.color, Color) else str(node.color)
+                print(f" ({color_str})", end="")
+            except:
+                pass
+        if hasattr(node, 'height'):
+            print(f" [h={node.height}]", end="")
+        print()
+
+        if node.left or node.right:
+            if node.left:
+                self.print_tree(node.left, indent, node.right is None)
+
+            if node.right:
+                self.print_tree(node.right, indent, True)

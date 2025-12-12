@@ -1,9 +1,22 @@
+from typing import Any
+from enum import Enum
+
+class Color(Enum):
+    RED = "RED"
+    BLACK = "BLACK"
+
 class Node:
 
-  def __init__(self, key, right_child=None, left_child=None, parent=None, balance=0, color='RED'):
-    self.key = key
-    self.right_child = right_child
-    self.left_child = left_child
-    self.parent = parent
-    self.balance = balance
-    self.color = color
+    def __init__(self, key: Any):
+        self.key = key
+        self.left = None
+        self.right = None
+        self.parent = None
+        self.height = 1
+        self.color = Color.RED
+
+    def __repr__(self):
+        return f"Node({self.key})"
+
+    def __str__(self):
+        return str(self.key)

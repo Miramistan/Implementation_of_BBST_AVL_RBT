@@ -16,7 +16,7 @@ except ImportError as e:
 def test_bst_basic(tree_class):
     """Базовые тесты BST операций"""
     tree = tree_class()
-    keys = [10, 20, 5, 15, 25, 8]
+    keys = [10, 20, 5, 15, 25, 30]
 
     # Вставка
     for key in keys:
@@ -28,13 +28,16 @@ def test_bst_basic(tree_class):
 
     # BST свойство
     assert tree.min().key == 5
-    assert tree.max().key == 25
+    assert tree.max().key == 30
 
     # Удаление
+    if type(tree_class) == type(AVL):
+        print("Проверка!")
+        tree.breadth_traversal()
     tree.delete(10)
     assert tree.find(10) is None
     assert tree.min().key == 5
-    assert tree.max().key == 25
+    assert tree.max().key == 30
     print(f"✓ {tree_class.__name__}: BST базовые операции")
 
 

@@ -1,189 +1,209 @@
+from typing import Optional, Any
+
 from BBST import BBST
+from Node import Node, Color
 
 
-class RBT(BBST):
-    def __small_left_turn(self, node):  # Во всех поворотах обработку None допилить
-        right_child_node = node.right_child
+class RBTree(BBST):
 
-        if node.parent.left_child == node:
-            node.parent.left_child = right_child_node
-        if node.parent.right_child == node:
-            node.parent.right_child = right_child_node
+    def __init__(self):
+        super().__init__()
+        self.NIL = Node(None)
+        self.NIL.color = Color.BLACK
+        self.root = self.NIL
 
-        node.right_child = right_child_node.left_child
-        right_child_node.left_child = node
+    def search(self, key: Any) -> Optional[Node]:
+        return self._search_recursive(self.root, key)
 
-        node.right_child.parent = node
-        right_child_node.left_child.parent = right_child_node
+    def _search_recursive(self, node: Optional[Node], key: Any) -> Optional[Node]:
+        if node is None or node is self.NIL or node.key is None:
+            return None
 
-    def __small_right_turn(self, node):  # Во всех поворотах обработку None допилить
-        left_child_node = node.left_child
-
-        if node.parent.left_child == node:
-            node.parent.left_child = left_child_node
-        if node.parent.right_child == node:
-            node.parent.right_child = left_child_node
-
-        node.left_child = left_child_node.right_child
-        left_child_node.right_child = node
-
-        node.left_child.parent = node
-        left_child_node.right_child.parent = left_child_node
-
-    def insert(self, key):
-
-        node = super().insert(key)
-
-        if node == self.root:
-            node.color = 'BLACK'
+        if key == node.key:
+            return node
+        elif key < node.key:
+            return self._search_recursive(node.left, key)
         else:
-            if node.color == 'RED':
+            return self._search_recursive(node.right, key)
 
-                if node.left_child.color == 'RED':
-                    new_node = node.left_child
-                elif node.right_child.color == 'RED':
-                    new_node = node.right_child
-                else:
-                    print("Well, hell...")
-                    return "New node find error"
+    def get_height(self, node: Optional[Node]) -> int:
+        if node is None or node is self.NIL:
+            return 0
+        return node.height
 
-                # Дядя - красный
-                if node.parent.left_child.color == 'RED' and node.parent.right_child.color == 'RED':
-                    node.parent.left_child.color = 'BLACK'
-                    node.parent.right_child.color = 'BLACK'
-                    node.parent.color = 'RED'
+    def _update_height(self, node: Node):
 
-                # Дядя - чёрный
-                else:
-                    if node.parent.left_child == node:  # Допилить разные конфигурации
-                        if new_node == node.left_child:
-                            self.__small_left_turn(node)
+        while node is not None and node is not self.NIL:
+            node.height = 1 + max(self.get_height(node.left),
+                                  self.get_height(node.right))
+            node = node.parent
 
-                        self.__small_right_turn(node.parent)
-                        node.color = 'BLACK'
-                        node.right_child.color = 'RED'
-                        node.right_child.right_child.color = 'BLACK'
-                    else:
-                        if new_node == node.right_child:
-                            self.__small_right_turn(node)
+        return self.get_height(node)
 
-                        self.__small_left_turn(node.parent)
-                        node.color = 'BLACK'
-                        node.left_child.color = 'RED'
-                        node.left_child.left_child.color = 'BLACK'
+    def insert(self, key: Any) -> None:
+        new_node = Node(key)
+        new_node.left = self.NIL
+        new_node.right = self.NIL
+        new_node.color = Color.RED
 
+        if self.root is self.NIL:
+            self.root = new_node
+            new_node.color = Color.BLACK
+            return
 
-    def delete(self, key):
-        node = super().find(key)
+        parent = None
+        current = self.root
 
-        if node.left_child is not None and node.right_child is not None:
-
-            moving_node = node.left_child
-
-            while moving_node.right_child is not None:
-                moving_node = moving_node.right_child
-
-            moving_node.parent.right_child = moving_node.left_child
-
-            moving_node.parent = node.parent
-            moving_node.left_child = node.left_child
-            moving_node.right_child = node.right_child
-
-            if node.parent is not None:
-                if node.parent.left_child == node:
-                    node.parent.left_child = moving_node
-                if node.parent.right_child == node:
-                    node.parent.right_child = moving_node
-
-            moving_node.left_child.parent = moving_node
-            moving_node.right_child.parent = moving_node
-
-            moving_node.color = node.color
-
-            self.root = moving_node
-
-            return moving_node  # Случай с корнем обработать!
-
-        elif node.left_child is None and node.right_child is None:
-
-            if node.parent.left_child == node:
-                node.parent.left_child = None
-            if node.parent.right_child == node:
-                node.parent.right_child = None
-
-        elif node.left_child is not None and node.right_child is None:
-
-            if node.parent.left_child == node:
-                node.parent.left_child = node.left_child
-            if node.parent.right_child == node:
-                node.parent.right_child = node.left_child
-
-            node.left_child.color = node.color
-
-        elif node.left_child is None and node.right_child is not None:
-
-            if node.parent.left_child == node:
-                node.parent.left_child = node.right_child
-            if node.parent.right_child == node:
-                node.parent.right_child = node.right_child
-
-            node.right_child.color = node.color
-
-
-    def __get_brother(self, node):
-        brother = None
-        is_left = None
-
-        if node.parent.left_child == node:
-            brother = node.parent.right_child
-            is_left = False
-        if node.parent.right_child == node:
-            brother = node.parent.left_child
-            is_left = True
-
-        return brother, is_left
-
-
-    def __balancing(self, node):
-        while node.color == 'BLACK' and node != self.root:
-
-            brother, is_left = self.__get_brother(node)
-
-            if brother.color == 'RED' and is_left:
-                self.__small_left_turn(brother)
-            if brother.color == 'RED' and not is_left:
-                self.__small_right_turn(brother)
-
-            brother, is_left = self.__get_brother(node)
-
-            if brother.left_child.color == 'BLACK' and brother.right_child.color == 'BLACK':
-                if not is_left:
-                    brother.color = 'RED'
-                    node.parent.color = 'BLACK'
-                    node = node.parent
-
-            brother, is_left = self.__get_brother(node)
-
-            if not is_left:
-                if brother.left_child.color == 'RED' and brother.right_child.color == 'BLACK':
-                    self.__small_right_turn(brother)
+        while current is not self.NIL:
+            parent = current
+            if new_node.key < current.key:
+                current = current.left
+            elif new_node.key > current.key:
+                current = current.right
             else:
-                if brother.left_child.color == 'BLACK' and brother.right_child.color == 'RED':
-                    self.__small_left_turn(brother)
+                return
 
-            brother, is_left = self.__get_brother(node)
+        new_node.parent = parent
+        if new_node.key < parent.key:
+            parent.left = new_node
+        else:
+            parent.right = new_node
 
-            if not is_left:
-                if brother.left_child.color == 'BLACK' and brother.right_child.color == 'RED':
-                    brother.color = brother.parent.color
-                    brother.right_child.color = 'BLACK'
-                    brother.parent.color = 'BLACK'
+        self._fix_insert(new_node)
 
-                    self.__small_left_turn(node.parent)
+        self._update_height(new_node)
+
+    def _fix_insert(self, node: Node) -> None:
+        while node.parent and node.parent.color == Color.RED:
+            if node.parent == node.parent.parent.left:
+                uncle = node.parent.parent.right
+
+                if uncle and uncle is not self.NIL and uncle.color == Color.RED:
+                    # Случай 1: Дядя красный
+                    node.parent.color = Color.BLACK
+                    uncle.color = Color.BLACK
+                    node.parent.parent.color = Color.RED
+                    node = node.parent.parent
+                else:
+                    # Случай 2-3: Дядя черный
+                    if node is node.parent.right:
+                        node = node.parent
+                        self._rotate_left(node)
+
+                    node.parent.color = Color.BLACK
+                    if node.parent.parent:
+                        node.parent.parent.color = Color.RED
+                        self._rotate_right(node.parent.parent)
+
+            # Зеркальные случаи
             else:
-                if brother.left_child.color == 'RED' and brother.right_child.color == 'BLACK':
-                    brother.color = brother.parent.color
-                    brother.left_child.color = 'BLACK'
-                    brother.parent.color = 'BLACK'
+                uncle = node.parent.parent.left
 
-                    self.__small_right_turn(node.parent)
+                if uncle and uncle is not self.NIL and uncle.color == Color.RED:
+                    node.parent.color = Color.BLACK
+                    uncle.color = Color.BLACK
+                    node.parent.parent.color = Color.RED
+                    node = node.parent.parent
+                else:
+                    if node is node.parent.left:
+                        node = node.parent
+                        self._rotate_right(node)
+
+                    node.parent.color = Color.BLACK
+                    if node.parent.parent:
+                        node.parent.parent.color = Color.RED
+                        self._rotate_left(node.parent.parent)
+
+        self.root.color = Color.BLACK
+
+    def delete(self, key: Any) -> None:
+        node = self._search_recursive(self.root, key)
+        if node and node is not self.NIL:
+            self._delete_node(node)
+
+    def _delete_node(self, node: Node) -> None:
+        if node.left is self.NIL:
+            self._transplant(node, node.right)
+        elif node.right is self.NIL:
+            self._transplant(node, node.left)
+        else:
+            successor = self._find_min_node(node.right)
+            if successor.parent is node:
+                self._transplant(node, successor)
+                successor.left = node.left
+                successor.left.parent = successor
+            else:
+                self._transplant(successor, successor.right)
+                successor.right = node.right
+                successor.right.parent = successor
+                self._transplant(node, successor)
+                successor.left = node.left
+                successor.left.parent = successor
+
+    def _transplant(self, u: Node, v: Node) -> None:
+        if u.parent is None:
+            self.root = v
+        elif u is u.parent.left:
+            u.parent.left = v
+        else:
+            u.parent.right = v
+
+        if v is not self.NIL:
+            v.parent = u.parent
+
+    def _find_min_node(self, node: Node) -> Node:
+        while node.left is not self.NIL:
+            node = node.left
+        return node
+
+    def _rotate_left(self, node: Node) -> None:
+        right_child = node.right
+        node.right = right_child.left
+
+        if right_child.left is not self.NIL:
+            right_child.left.parent = node
+
+        right_child.parent = node.parent
+
+        if node.parent is None:
+            self.root = right_child
+        elif node is node.parent.left:
+            node.parent.left = right_child
+        else:
+            node.parent.right = right_child
+
+        right_child.left = node
+        node.parent = right_child
+
+        node.height = 1 + max(self.get_height(node.left),
+                              self.get_height(node.right))
+        right_child.height = 1 + max(self.get_height(right_child.left),
+                                     self.get_height(right_child.right))
+
+        self._update_height(right_child.parent)
+
+    def _rotate_right(self, node: Node) -> None:
+        left_child = node.left
+        node.left = left_child.right
+
+        if left_child.right is not self.NIL:
+            left_child.right.parent = node
+
+        left_child.parent = node.parent
+
+        if node.parent is None:
+            self.root = left_child
+        elif node is node.parent.right:
+            node.parent.right = left_child
+        else:
+            node.parent.left = left_child
+
+        left_child.right = node
+        node.parent = left_child
+
+        node.height = 1 + max(self.get_height(node.left),
+                              self.get_height(node.right))
+        left_child.height = 1 + max(self.get_height(left_child.left),
+                                    self.get_height(left_child.right))
+
+        self._update_height(left_child.parent)
