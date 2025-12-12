@@ -83,3 +83,4 @@ plt.plot(quantity_rbt, rbt_max, 'y--', label='rbt_max')
 plt.plot(quantity_rbt, avl_rbt_min, 'g--', label='avl_rbt_min')
 plt.legend()
 plt.show()
+

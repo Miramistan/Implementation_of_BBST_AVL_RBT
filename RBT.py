@@ -207,3 +207,4 @@ class RBTree(BBST):
                                     self.get_height(left_child.right))
 
         self._update_height(left_child.parent)
+
